@@ -18,6 +18,19 @@ Supports structured data collection on urban features using multitemporal street
 
 Open the tool in a browser. Search for an address or navigate the map to your target location. Complete the audit form fields for each site. Download as CSV file. No account or installation required.
 
+## Saving to Google Sheets (optional)
+
+The tool can also save each observation to a Google Sheet. Each audit module gets its own tab. If an observation is edited, its row is updated.
+
+1. Open your Google Sheet. Go to **Extensions → Apps Script**.
+2. Replace the code there with the code in [`apps-script/Code.gs`](apps-script/Code.gs). Save.
+3. Click **Deploy → New deployment**. Choose **Web app**. Set **Execute as: Me** and **Who has access: Anyone**. Click **Deploy** and allow access.
+4. Copy the web app URL. Paste it as `SHEETS_WEBHOOK_URL` near the top of `index.html`.
+
+To update the script later, use **Deploy → Manage deployments**, click the pencil, pick **New version**, and click **Deploy**. This keeps the same URL.
+
+To check it's running, open the web app URL in a browser. You should see "Virtual Street Audit logger is running."
+
 ## License
 
 MIT. Free to use and adapt with attribution.

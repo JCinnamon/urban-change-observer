@@ -8,9 +8,8 @@
   <!-- Local dev: copy config.js.example → config.js and fill in your keys.
        GitHub Pages deployment: hardcode MAPS_API_KEY and SHEETS_WEBHOOK_URL directly below.
 
-       NOTE: This version logs each audit module to its own tab in your Google Sheet.
-       You must update your Apps Script — see virtualaudit_config_2026-06-11.js.example
-       for the new doGet() code (it creates tabs and headers automatically). -->
+       NOTE: Each audit module is logged to its own tab in your Google Sheet.
+       The Apps Script code is in apps-script/Code.gs (see the README for setup). -->
   <script>
     window.MAPS_API_KEY       = 'AIzaSyBNVN2mixyttHxNeZjX63A96vEMtx0Nmio';
     window.SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbySEzVZDAFZwsRejLIk3cir6g1yApaKqYv8n-XWMHQITq-R0F2sImDuZjLOaGJaFYTI/exec';
@@ -1868,12 +1867,15 @@ function flattenForExport(obs) {
   return flat;
 }
 
+// Sends one observation to the Apps Script in apps-script/Code.gs.
+// POST (not GET) so long notes aren't cut off by URL length limits.
+// The id lets the script update the same row when an observation is edited.
 function sendToSheet(obs) {
   const url = window.SHEETS_WEBHOOK_URL;
-  if (!url || url === 'https://script.google.com/macros/s/AKfycbySEzVZDAFZwsRejLIk3cir6g1yApaKqYv8n-XWMHQITq-R0F2sImDuZjLOaGJaFYTI/exec') return;
+  if (!url || !url.startsWith('https://script.google.com/')) return;
   try {
-    const params = new URLSearchParams({ data: JSON.stringify(flattenForExport(obs)) });
-    fetch(`${url}?${params.toString()}`, { mode: 'no-cors' }).catch(() => {});
+    const body = JSON.stringify({ id: obs.id, ...flattenForExport(obs) });
+    fetch(url, { method: 'POST', mode: 'no-cors', body }).catch(() => {});
   } catch (e) { /* silent */ }
 }
 
@@ -1965,6 +1967,7 @@ function saveObservation() {
   if (editingId) {
     const idx = observations.findIndex(o => o.id === editingId);
     if (idx >= 0) observations[idx] = obs;
+    sendToSheet(obs);
     showToast('Observation updated ✓', 'success');
   } else {
     observations.push(obs);
