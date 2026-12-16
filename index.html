@@ -2384,13 +2384,29 @@ function saveBuilder(existingId) {
 // ================================================================
 // Geocoding / navigation
 // ================================================================
+// Reverse geocoding is billed per request, so only look up the address
+// once the user has stopped moving for a while, and skip short moves.
+const GEOCODE_DELAY_MS   = 2000; // wait this long after the last move
+const GEOCODE_MIN_DIST_M = 20;   // skip if moved less than this since last lookup
+let lastGeocodedPos      = null;
+
+function distanceMeters(a, b) {
+  const R = 6371000, toRad = d => d * Math.PI / 180;
+  const dLat = toRad(b.lat() - a.lat()), dLng = toRad(b.lng() - a.lng());
+  const h = Math.sin(dLat / 2) ** 2
+          + Math.cos(toRad(a.lat())) * Math.cos(toRad(b.lat())) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
 function debouncedReverseGeocode(latLng) {
   clearTimeout(geocodeTimer);
   geocodeTimer = setTimeout(() => {
+    if (lastGeocodedPos && distanceMeters(lastGeocodedPos, latLng) < GEOCODE_MIN_DIST_M) return;
+    lastGeocodedPos = latLng;
     geocoder.geocode({ location: latLng }, (results, status) => {
       if (status === 'OK' && results[0]) setAddressDisplay(results[0].formatted_address);
     });
-  }, 600);
+  }, GEOCODE_DELAY_MS);
 }
 
 function navigateTo(latLng) {
@@ -2422,6 +2438,8 @@ function searchAddress() {
     btn.textContent = 'Go';
     btn.disabled = false;
     if (status === 'OK' && results[0]) {
+      // The search already returned the address, so don't look it up again.
+      lastGeocodedPos = results[0].geometry.location;
       navigateTo(results[0].geometry.location);
       setAddressDisplay(results[0].formatted_address);
       input.value = '';
